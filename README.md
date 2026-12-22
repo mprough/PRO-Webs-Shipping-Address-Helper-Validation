@@ -86,11 +86,18 @@ Use a physical item in a staging cart. In standard checkout, choose a new shippi
 | Missing unit | 1450 Brickell Avenue, Miami, FL 33131-4065. Leave the suite blank. | A prompt asks about an apartment, suite or unit. |
 | PO box restriction | Temporarily enable the PO box block and save. Enter PO Box 123, Atlanta, GA 30301. | A street address is required. The original address override is unavailable. Restore the store's normal setting and save. |
 
-All four checks passed on Zen Cart 2.2.3 using standard checkout and live Google services. Google results can change. See [Google's missing-unit example](https://developers.google.com/maps/documentation/address-validation/add-subpremises-address-example).
+### Tested checkout configurations
+
+| Zen Cart | Checkout | Live testing |
+| --- | --- | --- |
+| 2.1.0 | One Page Checkout (OPC), guest checkout on BravoDuck | Shipping validation and autocomplete passed. Autocomplete worked with billing used for shipping and with a separate shipping address. |
+| 2.2.3 | Standard checkout | ZIP correction, autocomplete, missing-unit prompts and PO box blocking passed. |
+
+To repeat the OPC guest test, use a physical item and leave the option to use billing for shipping checked. Select a suggestion in the billing street field. Then uncheck the option and try the separate shipping field. Only the address being used for shipping should offer suggestions. Google results can change. See [Google's missing-unit example](https://developers.google.com/maps/documentation/address-validation/add-subpremises-address-example).
 
 Also test original overrides, state changes, virtual carts and excluded countries. Verify shipping, tax, billing, order emails and shipping labels. To test fallback on staging, set the validation limit to zero, change the shipping address, then restore the limit. Integrations reading the saved address book can see the original. Test express payment flows and registered and guest One Page Checkout separately.
 
-Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The One Page Checkout integration targets 2.7.0 and was outside the live standard checkout tests.
+Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The OPC integration was developed against 2.7.0. The exact OPC version on the live test store was not recorded.
 
 ## Troubleshooting
 
