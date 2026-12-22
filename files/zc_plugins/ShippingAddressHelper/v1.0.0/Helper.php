@@ -51,7 +51,7 @@ final class PwSah
     {
         $this->error = '';
         if (!$this->cfg['key'] || !function_exists('curl_init')) {
-            $this->error = 'Missing key or PHP cURL';
+            $this->error = !$this->cfg['key'] ? 'Save the server API key before testing.' : 'PHP cURL is unavailable.';
             return [];
         }
         if (!$this->reserve($type)) {
@@ -82,9 +82,48 @@ final class PwSah
         }
         if ($code !== 200 || !is_array($data) || ($type === 'check' && empty($data['result']['verdict']))) {
             $this->error = 'Google HTTP ' . $code . ', cURL ' . curl_errno($ch);
+            if (IS_ADMIN_FLAG && $type === 'check' && is_array($data['error'] ?? null)) {
+                $this->error .= $this->testError($data['error']);
+            }
             return [];
         }
         return $data;
+    }
+
+    // Only the admin connection test receives provider details. Never log the body.
+    private function testError(array $error): string
+    {
+        $parts = [];
+        $status = $error['status'] ?? '';
+        if (is_string($status) && preg_match('/^[A-Z][A-Z0-9_]{1,80}$/D', $status)) {
+            $parts[] = $status;
+        }
+        foreach (is_array($error['details'] ?? null) ? $error['details'] : [] as $detail) {
+            if (!is_array($detail)) {
+                continue;
+            }
+            $reason = $detail['reason'] ?? '';
+            if (is_string($reason) && preg_match('/^[A-Z][A-Z0-9_]{1,100}$/D', $reason)) {
+                $parts[] = $reason;
+            }
+            foreach (['callerIp', 'clientIp', 'ipAddress', 'ip'] as $field) {
+                $ip = $detail['metadata'][$field] ?? '';
+                if (is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP)) {
+                    $parts[] = 'IP seen by Google: ' . $ip;
+                    break;
+                }
+            }
+        }
+        if (is_string($error['message'] ?? null)) {
+            $parts[] = trim(preg_replace('/\s+/', ' ', $error['message']));
+        }
+        $text = implode(' | ', array_unique(array_filter($parts)));
+        $key = (string)$this->cfg['key'];
+        if ($key !== '') {
+            $text = str_replace($key, '[redacted]', $text);
+        }
+        $text = preg_replace('/AIza[A-Za-z0-9_-]+|(?:key|token|authorization)\s*[:=]\s*\S+/i', '[redacted]', $text);
+        return $text === '' ? '' : ' - ' . substr($text, 0, 800);
     }
 
     public function check(array $p): array
