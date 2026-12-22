@@ -10,9 +10,61 @@ Check the delivery address before shipping a physical order. Google Address Vali
 2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.0 directory intact. No core, template or OPC edits are needed.
 3. In Admin > Modules > Plugin Manager, install and enable PRO-Webs Shipping Address Helper & Validation. Refresh admin. Grant Tools access only to trusted profiles.
 4. Open Admin > Tools > Shipping Address Helper & Validation. Both Google features start off. There is no previous version to migrate.
-5. Create a billing-enabled Google Cloud project. Enable [Address Validation API](https://developers.google.com/maps/documentation/address-validation/cloud-setup). For suggestions also enable [Places API (New)](https://developers.google.com/maps/documentation/places/web-service/cloud-setup). Restrict the server key to the store's outbound IP and those APIs. Save the key, then use Test saved key. This sends a public sample address and counts as a validation attempt.
-6. Review [Google policies](https://developers.google.com/maps/documentation/address-validation/policies), [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) and the applicable terms. Publish customer-facing terms and privacy disclosures covering Google processing, including partial input when suggestions are enabled. Check country coverage and [Google pricing](https://developers.google.com/maps/billing-and-pricing/pricing). The plugin is free. Google charges may apply.
-7. Select the shipping rules, enable validation and save. Test checkout before production.
+5. Leave both features off while setting up the key. If you want address suggestions as well as validation, **you must enable both switches** in the shipping rules after the connection test.
+
+## Set up Google Cloud
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/). Choose a project and note its project ID. Check it again after Maps onboarding and before creating credentials. Google may open a different project such as My First Project.
+2. Confirm that [Billing](https://console.cloud.google.com/billing) is active and linked to that project. An active trial worked in testing. The trial credit and monthly Maps allowances are separate. To continue after the trial expires or its credit runs out, switch to a paid billing account before that happens. See [trial terms](https://cloud.google.com/free/docs/free-cloud-features).
+3. In APIs & Services > Library, enable [Address Validation API](https://console.cloud.google.com/apis/library/addressvalidation.googleapis.com). For autocomplete also enable [Places API (New)](https://console.cloud.google.com/apis/library/places.googleapis.com). A **Manage** button means the API is already enabled. Places Aggregate API is unnecessary.
+4. In [Credentials](https://console.cloud.google.com/apis/credentials), open the key created during onboarding or create a dedicated API key. Click the key name to edit it. This plugin uses a server key. No OAuth consent screen is needed.
+5. Under **Application restrictions**, select **IP addresses**. Add the store server's public outbound addresses using the checks below. Website referrer restrictions do not apply to these server-side PHP calls.
+6. Under **API restrictions**, keep only **Address Validation API** and, if using suggestions, **Places API (New)**. Onboarding can preselect many APIs. Save the restrictions and allow a few minutes for changes to take effect.
+
+### Check IPv4 and IPv6
+
+In a terminal on the store server, run these commands without an API key. The first shows public IPv4. The others show which local source address cURL chooses for each Google service.
+
+```bash
+curl -4 -fsS https://api.ipify.org
+echo
+curl -sS -o /dev/null -w 'Validation source IP: %{local_ip}\n' https://addressvalidation.googleapis.com/
+curl -sS -o /dev/null -w 'Places source IP: %{local_ip}\n' https://places.googleapis.com/
+```
+
+A server can have a valid IPv4 address and still connect to Google over IPv6. In our test, allowing only IPv4 produced HTTP 403 with ACCESS_DENIED. Adding the server's public outbound IPv6 address alongside IPv4 resolved it. Keep both if the server uses both.
+
+Local addresses can differ from what Google sees behind NAT, proxies or containers. Ask your host to confirm the stable public outbound IPs used by the store's PHP process if uncertain. Avoid entering a home IP, a CDN address or a private network address. See [Google's key security guidance](https://developers.google.com/maps/api-security-best-practices).
+
+### Costs and privacy
+
+The plugin is free. Google currently includes 5,000 monthly Address Validation Pro requests under global pricing. Google can charge for excess usage. Places Autocomplete and Place Details have their own billing rules. Check [current pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and set appropriate project quotas. Store counters cannot enforce a billing-account-wide limit.
+
+Before enabling customer requests, review [Address Validation policies](https://developers.google.com/maps/documentation/address-validation/policies), [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) and country coverage. Publish terms and privacy disclosures covering Google processing, including partial input when suggestions are enabled.
+
+## Save and test the key
+
+1. Copy the key privately into **Server API key** under Admin > Tools > Shipping Address Helper & Validation. Leave the removal checkbox clear.
+2. Scroll to the bottom and click **Save settings**. The blank key field is normal after saving. Its label should say **saved, leave blank to keep**.
+3. Click **Test saved key**. This tests the stored key with a public sample address and counts as one validation attempt. It does not test Places.
+4. Look for **Google returned a validation verdict.** Then configure the shipping rules below and click **Save settings** again.
+
+## Suggested settings for initial testing
+
+These are starting points for a US store. Adjust them to your shipping policy.
+
+| Shipping rule | Setting |
+| --- | --- |
+| Validate shipping addresses | On |
+| Allow customers to keep an unverified address | On |
+| Prompt for missing apartments or suites | On |
+| Include ZIP+4 in US suggestions | On |
+| Request USPS CASS processing for US and Puerto Rico | On for this US test |
+| Block PO boxes even when overrides are allowed | Off unless your store prohibits PO boxes |
+| Allow checkout on API failure or quota exhaustion | On |
+| Check One Page Checkout shipping addresses | Only needed with One Page Checkout |
+| Log HTTP and cURL status codes only | On while troubleshooting, then off |
+| Enable shipping suggestions (requires Places API New) | **On for autocomplete** |
 
 ## Settings and behavior
 
@@ -25,9 +77,27 @@ Check the delivery address before shipping a physical order. Google Address Vali
 
 ## Test before going live
 
-Try a valid address, typo, missing unit, PO box, original override, corrected ZIP and state, virtual cart and a country outside the list. Compare shipping, tax, final order, email and billing. Set the validation cap to zero and change the address to test fallback. Restore the cap. Test both registered and guest checkout if using One Page Checkout. Check the printed label with your shipping integration. Modules reading the saved address book directly can see the original. Express payment paths that skip normal checkout pages need separate testing.
+Use a physical item in a staging cart. In standard checkout, choose a new shipping address on `checkout_shipping_address`. Select United States first. For manual tests, type the address without choosing a dropdown suggestion. Stop before placing an order.
 
-Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. OPC integration targets the 2.7.0 shipping fields and confirmation flow. Live Google calls, browser checkout, payment modules and a full store install still need staging verification.
+| Test | Enter | Expected result |
+| --- | --- | --- |
+| ZIP correction | 1600 Amphitheatre Parkway, Mountain View, CA 94040 | Compare the original with a suggestion using 94043. |
+| Autocomplete | Type `1600 Amph` slowly, then select the Mountain View address. | Suggestions appear after the configured minimum. Check street, city, state and ZIP. |
+| Missing unit | 1450 Brickell Avenue, Miami, FL 33131-4065. Leave the suite blank. | A prompt asks about an apartment, suite or unit. |
+| PO box restriction | Temporarily enable the PO box block and save. Enter PO Box 123, Atlanta, GA 30301. | A street address is required. The original address override is unavailable. Restore the store's normal setting and save. |
+
+All four checks passed on Zen Cart 2.2.3 using standard checkout and live Google services. Google results can change. See [Google's missing-unit example](https://developers.google.com/maps/documentation/address-validation/add-subpremises-address-example).
+
+Also test original overrides, state changes, virtual carts and excluded countries. Verify shipping, tax, billing, order emails and shipping labels. To test fallback on staging, set the validation limit to zero, change the shipping address, then restore the limit. Integrations reading the saved address book can see the original. Test express payment flows and registered and guest One Page Checkout separately.
+
+Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The One Page Checkout integration targets 2.7.0 and was outside the live standard checkout tests.
+
+## Troubleshooting
+
+- **Key still says required.** Paste the key and click Save settings before Test saved key. If PHP cURL is unavailable, ask your host to enable it for the store's PHP version.
+- **Google HTTP 403, cURL 0.** The HTTP request completed but access was denied. Check the selected project, billing link, enabled APIs, key restrictions and both outbound IP versions. ACCESS_DENIED alone does not identify the cause. Keep restrictions in place and retest after saving.
+- **No dropdown and Places shows zero.** First confirm **Enable shipping suggestions (requires Places API New)** remains checked after saving. Refresh checkout, select an eligible country and type at least four characters with default settings. Refresh admin to see the counter. If still zero, use View Page Source and search for `pw-sah-shipping` with Ctrl+F. This is a script ID, not a console command. Avoid sharing the page source or session token.
+- **Places increases without suggestions.** Check Places API (New) in the same project and key restrictions, country settings, monthly limit and debug HTTP codes. A successful validation test alone cannot confirm Places access.
 
 ## Data and removal
 
