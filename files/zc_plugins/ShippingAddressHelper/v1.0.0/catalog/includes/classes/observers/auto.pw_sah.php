@@ -6,6 +6,7 @@ class zcObserverPwSah extends base
 {
     private PwSah $api;
     private string $page;
+    private bool $shippingScriptSent = false;
     private string $status = '';
 
     public function __construct()
@@ -20,7 +21,7 @@ class zcObserverPwSah extends base
         }
         $this->api = new PwSah();
         $this->attach($this, ['NOTIFY_ORDER_CART_AFTER_ADDRESSES_SET','NOTIFY_ORDER_DURING_CREATE_ADDED_ORDER_HEADER',
-            'NOTIFY_ZEN_ADDRESS_LABEL','NOTIFY_FOOTER_END','NOTIFY_HEADER_START_CHECKOUT_SHIPPING_ADDRESS','NOTIFY_HEADER_START_CHECKOUT_ONE']);
+            'NOTIFY_ZEN_ADDRESS_LABEL','NOTIFY_HTML_HEAD_END','NOTIFY_FOOTER_END','NOTIFY_HEADER_START_CHECKOUT_SHIPPING_ADDRESS','NOTIFY_HEADER_START_CHECKOUT_ONE']);
     }
 
     protected function updateNotifyOrderCartAfterAddressesSet(&$order, $event, $params, &$taxCountry, &$taxZone)
@@ -237,9 +238,15 @@ class zcObserverPwSah extends base
         exit(json_encode($items));
     }
 
+    protected function updateNotifyHtmlHeadEnd()
+    {
+        if ($this->page === 'checkout_shipping_address') {
+            $this->emitShippingScript();
+        }
+    }
+
     protected function updateNotifyFooterEnd()
     {
-        $c = $this->api->cfg;
         if ($this->page === 'checkout_one' && $this->status && !empty($_SESSION['pw_sah']['change'])) {
             global $order;
             if (!empty($order->delivery)) {
@@ -249,8 +256,19 @@ class zcObserverPwSah extends base
                     json_encode(implode(', ', $lines), JSON_HEX_TAG) . ';}</script>';
             }
         }
+        // Keep the footer for templates without the head event and for checkout_one.
+        $this->emitShippingScript();
+    }
+
+    private function emitShippingScript(): void
+    {
+        if ($this->shippingScriptSent) {
+            return;
+        }
+        $c = $this->api->cfg;
         if ($c['autocomplete'] && ($this->page === 'checkout_shipping_address' || ($c['opc'] && $this->page === 'checkout_one'))) {
-            echo '<script data-min="' . (int)$c['minimum'] . '" data-token="' .
+            $this->shippingScriptSent = true;
+            echo '<script id="pw-sah-shipping" data-min="' . (int)$c['minimum'] . '" data-token="' .
                 htmlspecialchars($_SESSION['securityToken'], ENT_QUOTES, 'UTF-8') . '">';
             readfile(dirname(__DIR__, 4) . '/shipping.js');
             echo '</script>';
