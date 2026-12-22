@@ -14,17 +14,26 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') close();
     });
+    // OPC can replace its address blocks after an AJAX refresh.
+    function usedForShipping(name) {
+        if (name === 'street_address') return true;
+        const shared = document.getElementById('shipping_billing')?.checked === true;
+        return name === (shared ? 'street_address[bill]' : 'street_address[ship]');
+    }
+    document.addEventListener('change', e => {
+        if (e.target.id === 'shipping_billing') close();
+    });
     document.addEventListener('input', e => {
         const street = e.target;
-        if (!['street_address', 'street_address[ship]'].includes(street.name)) return;
+        if (!usedForShipping(street.name)) return;
         close();
-        const suffix = street.name.endsWith('[ship]') ? '[ship]' : '';
+        const suffix = street.name.slice('street_address'.length);
         const field = name => street.form?.elements.namedItem(name + suffix);
         const country = field('zone_country_id')?.value;
         const term = street.value.trim();
         if (!country || term.length < Number(settings.min)) return;
         const index = sequence;
-        const current = () => index === sequence && street.isConnected && street.value.trim() === term &&
+        const current = () => index === sequence && street.isConnected && usedForShipping(street.name) && street.value.trim() === term &&
             field('zone_country_id')?.value === country;
         async function request(query, details) {
             const body = new URLSearchParams({sah_lookup:query, sah_country:country, securityToken:settings.token});
@@ -34,6 +43,7 @@
         }
         timer = setTimeout(async () => {
             try {
+                if (!current()) return;
                 const rows = await request(term, false);
                 if (!current() || !rows.length) return;
                 panel = document.createElement('div');
@@ -47,6 +57,7 @@
                     panel.append(button);
                     button.onclick = async () => {
                         try {
+                            if (!current()) return;
                             const a = await request(id, true);
                             if (!current() || !a.addressLines?.[0]) return;
                             close();
