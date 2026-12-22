@@ -1,0 +1,119 @@
+<?php
+// Run with php -n tests/checkout.php /path/to/zencart. No network or store database.
+if (PHP_SAPI !== 'cli' || extension_loaded('curl')) exit("Use CLI with -n and no curl extension.\n");
+error_reporting(E_ALL);
+set_error_handler(static function ($level,$message) { throw new Exception($message); });
+function check($value, $label) { if (!$value) throw new Exception($label); }
+const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.0', STORE_PRODUCT_TAX_BASIS='Shipping',
+    TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
+const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
+    CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
+function curl_errno($ch) { return 0; }
+function curl_init($url) { return $url; }
+function curl_setopt_array($ch,$opts) {}
+function curl_setopt($ch,$option,$body) { $GLOBALS['body']=json_decode($body,true); }
+function curl_exec($ch) { $GLOBALS['calls']++; return json_encode(['result'=>$GLOBALS['result']]); }
+function curl_getinfo($ch,$opt) { return $GLOBALS['code']; }
+function zen_db_input($s) { return addslashes($s); }
+function zen_redirect($url) { throw new RuntimeException($url); }
+function zen_href_link($url,...$args) { return $url; }
+class FakeDb {
+    public array $cfg = ['enabled'=>1,'key'=>'demo','cass'=>1];
+    public array $sql = [];
+    public int $affected = 1;
+    public function Execute($sql) {
+        $this->sql[]=$sql;
+        return (object)['fields'=>['payload'=>json_encode($this->cfg),'zone_id'=>15,'zone_name'=>'Georgia','zone_code'=>'GA'],'EOF'=>false];
+    }
+    public function affectedRows(){return $this->affected;}
+}
+$db=new FakeDb();
+$dir=$argv[1].'/includes/classes/';
+foreach (['traits/Singleton','EventDto','traits/ObserverManager','traits/NotifierManager','class.base'] as $file) {
+    require $dir.$file.'.php';
+}
+$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.0';
+require $root.'/catalog/includes/classes/observers/auto.pw_sah.php';
+class TestOrder extends base {
+    public $content_type='physical', $delivery, $billing;
+}
+$current_page_base='checkout_shipping';
+$obs=new zcObserverPwSah();
+$o=new TestOrder();
+$o->billing=$o->delivery=$original=['country'=>['id'=>223,'iso_code_2'=>'US'],'street_address'=>'123 Main',
+    'city'=>'Town','postcode'=>'12345','state_code'=>'FL','state'=>'Florida','zone_id'=>10,'firstname'=>'Private'];
+$_SESSION=['customer_id'=>1,'sendto'=>2,'securityToken'=>'xyz'];
+$calls=0;
+$code=200;
+$result=['verdict'=>['possibleNextAction'=>'ACCEPT']];
+$tax=10;
+$country=223;
+$run=function () use ($o,&$country,&$tax) {
+    $o->notify('NOTIFY_ORDER_CART_AFTER_ADDRESSES_SET','',$country,$tax);
+};
+$o->content_type='virtual';
+$run();
+check($calls===0,'virtual skipped');
+$o->content_type='physical';
+$run();
+$run();
+check($calls===1 && $_SESSION['pw_sah']['status']==='Accepted','duplicate');
+check($body['enableUspsCass'] && !str_contains(json_encode($body),'Private'),'minimal Google request');
+check(PwSah::decide(['verdict'=>['possibleNextAction'=>'FIX']],true)==='fix','fix');
+check(PwSah::decide(['verdict'=>['possibleNextAction'=>'CONFIRM_ADD_SUBPREMISES']],true)==='unit','unit');
+check(PwSah::box(['addressLines'=>['P.O. Box 15']]),'PO box');
+check(!PwSah::box(['addressLines'=>['150 Boxwood Lane']]),'street');
+$code=503;
+$o->delivery['city']='Other';
+$run();
+check($calls===2 && str_starts_with($_SESSION['pw_sah']['status'],'Unchecked'),'outage');
+$code=200;
+$result=['verdict'=>['possibleNextAction'=>'CONFIRM'],'address'=>['postalAddress'=>[
+    'regionCode'=>'US','locality'=>'Atlanta','administrativeArea'=>'GA','postalCode'=>'30301','addressLines'=>['123 Main St']]]];
+$o->delivery=$original;
+if (isset($argv[2])) {
+    if ($argv[2]==='box') {
+        $db->cfg['po']=1;
+        $obs=new zcObserverPwSah();
+        $o->delivery['street_address']='PO Box 7';
+    }
+    if ($argv[2]==='strict') {
+        $db->cfg['override']=0;
+        $obs=new zcObserverPwSah();
+    }
+    if ($argv[2]==='opc') {
+        $current_page_base='checkout_one_confirmation';
+        $obs=new zcObserverPwSah();
+    }
+    $run();
+    throw new Exception('Expected review');
+}
+$method=new ReflectionMethod($obs,'suggest');
+$method->setAccessible(true);
+$change=$method->invoke($obs,$result['address']['postalAddress'],$original);
+check($change['zone_id']===15,'zone map');
+$cfg=(new PwSah())->cfg;
+$_SESSION['pw_sah']=['action'=>'confirm','hash'=>hash('sha256',serialize([1,2,PwSah::postal($original),$cfg])),
+    'token'=>'token','suggestion'=>$change];
+$_POST=['securityToken'=>'xyz','sah_choice'=>'suggested','sah_token'=>'token'];
+$_SESSION['shipping']=['id'=>'old'];
+try { $run(); throw new Exception('missing redirect'); }
+catch (RuntimeException $e) { check($e->getMessage()==='checkout_shipping','return to quotes'); }
+check(!isset($_SESSION['shipping']),'reset shipping');
+$run();
+check($tax===15 && $o->delivery['city']==='Atlanta' && $o->billing===$original,'shipping only');
+$fields=$original;
+$customer=1;
+$address=2;
+$o->notify('NOTIFY_ZEN_ADDRESS_LABEL',null,$customer,$address,$fields);
+check($fields['city']==='Atlanta','label');
+$current_page_base='checkout_process';
+$obs=new zcObserverPwSah();
+$o->delivery=$original;
+$run();
+check($o->delivery['city']==='Atlanta' && $calls===2,'order creation');
+$o->notify('NOTIFY_ORDER_DURING_CREATE_ADDED_ORDER_HEADER',['orders_id'=>47]);
+check(str_contains(end($db->sql),'order47') && !isset($_SESSION['pw_sah']),'order status and cleanup');
+$db->affected=0;
+check((new PwSah())->check(['regionCode'=>'US'])===[] && $calls===2,'quota');
+echo "PASS checkout\n";
