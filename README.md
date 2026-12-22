@@ -1,16 +1,22 @@
 # PRO-Webs Shipping Address Helper & Validation
 
-Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.0. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
+Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.1. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
 
 Check the delivery address before shipping a physical order. Google Address Validation can accept the address, suggest a correction, flag a missing unit or ask the shopper to edit. The shopper can compare the two addresses. A selected correction applies to the order only. The customer's billing and saved addresses stay unchanged. Shipping quotes are refreshed and the shipping tax zone is updated when applicable. Validation cannot guarantee delivery.
+
+## Upgrade from 1.0.0
+
+Back up the store and database. Upload the **files/zc_plugins** contents to the store's **zc_plugins** directory. Keep v1.0.0 in place during the upgrade. In Admin > Modules > Plugin Manager select the plugin and upgrade to v1.0.1. Do not uninstall first. Uninstalling removes the key, settings, counters and checkout history. Refresh admin and verify the displayed version and saved-key label.
+
+Both Create Account switches start off. Enable them separately under Admin > Tools > Shipping Address Helper & Validation > Create Account. Existing checkout selections stay in place. The manual order check is available with a configured key.
 
 ## Install on staging
 
 1. Back up the store and database. Use Zen Cart 2.1.x or 2.2.x with a PHP version supported by that release, PHP cURL, HTTPS and outbound access to Google APIs.
-2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.0 directory intact. No core, template or OPC edits are needed.
+2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.1 directory intact. If installing from the source repository, use the v1.0.1 folder only. No core, template or OPC edits are needed.
 3. In Admin > Modules > Plugin Manager, install and enable PRO-Webs Shipping Address Helper & Validation. Refresh admin. Grant Tools access only to trusted profiles.
-4. Open Admin > Tools > Shipping Address Helper & Validation. Both Google features start off. There is no previous version to migrate.
-5. Leave both features off while setting up the key. If you want address suggestions as well as validation, **you must enable both switches** in the shipping rules after the connection test.
+4. Open Admin > Tools > Shipping Address Helper & Validation. Checkout and registration features start off.
+5. Leave the features off while setting up the key. If you want address suggestions as well as validation, **you must enable both switches** in the shipping rules after the connection test.
 
 ## Set up Google Cloud
 
@@ -68,12 +74,36 @@ These are starting points for a US store. Adjust them to your shipping policy.
 
 ## Settings and behavior
 
-- Countries default to US. Enter two-letter country codes such as US,CA. Other destinations, virtual orders, billing forms, account registration and address book editing are skipped. If shipping equals billing the delivery address is checked once.
+- Countries default to US. Enter two-letter country codes such as US,CA. Checkout checks skip other destinations, virtual orders and billing-only fields. Standalone registration has separate switches. Address book editing is unchanged. If shipping equals billing the delivery address is checked once.
 - Allow original addresses by default. Clear that option to require acceptance, a suggested correction or an edit in the supported checkout flow. A PO box block takes priority over overrides. The local check recognizes common English PO box formats. Google metadata can identify additional boxes. Missing-unit prompts, CASS for US and PR, and ZIP+4 suggestions are configurable. A missing or ambiguous state mapping can require manual editing.
 - Results are reused during the checkout session while the destination and settings match. A changed destination triggers a new check. A service failure or monthly cap allows checkout by default. Disabling that fallback can stop orders during outages. Debug logging records HTTP and cURL codes only.
 - Autocomplete is optional and independent. It uses Google Places suggestions and Place Details on the standard checkout shipping address form and the OPC address used for delivery. Select the country first. Type four characters by default, then select a result to fill available address fields. Check the apartment or suite. Manual entry remains available. With OPC, suggestions appear in the billing fields when the billing address is also used for shipping. Uncheck that option to move suggestions to the separate shipping fields. Billing-only fields receive no suggestions.
 - The store counts attempts by server calendar month, including errors. Defaults are 4,500 validations and 3,000 combined Places requests. A selection uses a details request. These are separate Google billing categories. Zero stops that service. Set Google Cloud quotas too, especially if multiple stores share a project.
 - Admin > Customers > Orders shows the shipping check under delivery details when recorded, including overrides and available residential, business or PO box indicators. These indicators are informational.
+
+## Standalone Create Account
+
+Under **Create Account**, choose either or both options and save settings. They work on the standalone create_account page without a login or a cart. They do not change checkout, the login page or subsequent address book edits.
+
+- **Enable autocomplete during account creation** uses Places API (New) while a shopper types the street. Select the country first. This works even when checkout suggestions are off.
+- **Enable address validation during account creation** checks the proposed primary address on submission. The customer can select a suggested correction, edit the address, or keep the original if overrides are allowed. On the review form, re-enter passwords if cleared and submit again. A changed address gets a new check. The chosen address becomes the new account's primary address. No password is sent to Google or stored by this plugin.
+
+Registration uses the same countries, usage limits, service failure fallback, CASS, ZIP+4, unit and override settings. PO box blocking remains a shipping rule. If the outage fallback is off, an outage or exhausted validation limit can also stop registration. Update privacy disclosures before enabling these options on a public signup form.
+
+Test while signed out with an empty cart. Try suggestions, then type the incorrect ZIP below manually and submit an otherwise valid signup. Select the correction and verify the saved primary address. Use a staging store and a test email because completing the form creates an account.
+
+## Check an order before shipping
+
+In **Admin > Customers > Orders**, open an order and click **Check shipping address** under the delivery address. This sends the order's saved shipping address to Google once per click. It works on older orders too. It needs a saved key, an enabled country and available validation quota. Save any unsaved order edits before clicking as the page reloads.
+
+**At checkout** shows the original recorded result when available. **Shipping check** shows the fresh response for this page view. A manual check never replaces the address, edits the order, contacts the customer or changes the checkout record.
+
+- **USPS delivery point confirmed** means Google returned a positive USPS delivery point confirmation with no flagged issues. Enable CASS for US and Puerto Rico when appropriate.
+- **Google accepted the address** without USPS confirmation is a separate result. It does not establish USPS deliverability.
+- **Review before shipping** flags potential issues such as a missing unit, an unmatched address, a vacant property or a suggested correction. Confirm details with the customer before shipping.
+- **Unable to verify** means the check did not complete. Check the saved key, connection and monthly allowance.
+
+No result guarantees that a particular carrier will deliver a package. On staging, open an existing order and verify the delivery address and checkout record stay unchanged after the check.
 
 ## Test before going live
 
@@ -97,7 +127,7 @@ To repeat the OPC guest test, use a physical item and leave the option to use bi
 
 Also test original overrides, state changes, virtual carts and excluded countries. Verify shipping, tax, billing, order emails and shipping labels. To test fallback on staging, set the validation limit to zero, change the shipping address, then restore the limit. Integrations reading the saved address book can see the original. Test express payment flows and registered and guest One Page Checkout separately.
 
-Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The OPC integration was developed against 2.7.0. The exact OPC version on the live test store was not recorded.
+The live checkout results above cover version 1.0.0 with its patches. The new registration and admin checks in 1.0.1 have been tested with simulated Google responses and still need live store verification. Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The OPC integration was developed against 2.7.0. The exact OPC version on the live test store was not recorded.
 
 ## Troubleshooting
 
@@ -111,5 +141,7 @@ Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and in
 The installer adds PW_SAH_VERSION, the toolsPwSah menu entry and a prefixed pw_sah table for settings, the server key, counters and order check status. Protect database access and backups. Street, unit, city, region, postal code and country go to Google for validation. Name, email and telephone are omitted. Pending comparisons use the checkout session. The order stores the chosen delivery address. Disable in Plugin Manager to pause. Uninstall there to delete the plugin table, version marker and menu entry, then remove only its directory. Existing orders remain intact. Revoke unused keys.
 
 ## Support and change history
+
+Version 1.0.1 adds independent Create Account autocomplete and validation options and a manual shipping address check in Orders. It includes all three 1.0.0 patches.
 
 Version 1.0.0 introduces shipping checks, customer selection, optional autocomplete, usage controls and order status. Distributed under GPL-2.0 without warranty. Installation, configuration and customization are separate services. [Report bugs or security issues privately](https://prowebsinc.zohodesk.com/portal/en/newticket). Include Zen Cart, PHP, template and checkout versions. Remove keys and customer data from reports.

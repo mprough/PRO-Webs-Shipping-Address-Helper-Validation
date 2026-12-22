@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli' || extension_loaded('curl')) exit("Use CLI with -n and no
 error_reporting(E_ALL);
 set_error_handler(static function ($level,$message) { throw new Exception($message); });
 function check($value, $label) { if (!$value) throw new Exception($label); }
-const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.0', STORE_PRODUCT_TAX_BASIS='Shipping',
+const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.1', STORE_PRODUCT_TAX_BASIS='Shipping',
     TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
 const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
     CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
@@ -12,7 +12,7 @@ function curl_errno($ch) { return 0; }
 function curl_init($url) { return $url; }
 function curl_setopt_array($ch,$opts) {}
 function curl_setopt($ch,$option,$body) { $GLOBALS['body']=json_decode($body,true); }
-function curl_exec($ch) { $GLOBALS['calls']++; return json_encode(['result'=>$GLOBALS['result']]); }
+function curl_exec($ch) { $GLOBALS['calls']++; return json_encode($GLOBALS['mockResponse'] ?? ['result'=>$GLOBALS['result']]); }
 function curl_getinfo($ch,$opt) { return $GLOBALS['code']; }
 function zen_db_input($s) { return addslashes($s); }
 function zen_redirect($url) { throw new RuntimeException($url); }
@@ -32,7 +32,7 @@ $dir=$argv[1].'/includes/classes/';
 foreach (['traits/Singleton','EventDto','traits/ObserverManager','traits/NotifierManager','class.base'] as $file) {
     require $dir.$file.'.php';
 }
-$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.0';
+$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.1';
 require $root.'/catalog/includes/classes/observers/auto.pw_sah.php';
 class TestOrder extends base {
     public $content_type='physical', $delivery, $billing;
