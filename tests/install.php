@@ -27,7 +27,7 @@ function zen_register_admin_page($key,$label,$file,$params,$menu,$vis,$order){
 }
 $dir=$argv[1].'/includes/classes/PluginSupport/';
 foreach (['ScriptedInstallHelpers','PluginErrorContainer','ScriptedInstaller'] as $name) require $dir.$name.'.php';
-require dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.1/Installer/ScriptedInstaller.php';
+require dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.2/Installer/ScriptedInstaller.php';
 $i=new ScriptedInstaller(new queryFactory(),new Zencart\PluginSupport\PluginErrorContainer());
 echo "USE sah_test;\n";
 echo "CREATE TEMPORARY TABLE pages(page_key varchar(64) PRIMARY KEY, label text, file text, menu text);\n";
@@ -45,13 +45,13 @@ echo "INSERT INTO checks SELECT COUNT(*) FROM information_schema.tables WHERE ta
 echo "UPDATE s_configuration SET configuration_value='1.0.0' WHERE configuration_key='PW_SAH_VERSION';\n";
 echo "UPDATE s_pw_sah SET payload='saved-config' WHERE item='settings';\n";
 $upgrade=new ReflectionMethod($i,'executeUpgrade');
-$upgrade->setAccessible(true);
+if (PHP_VERSION_ID < 80100) $upgrade->setAccessible(true);
 if (!$upgrade->invoke($i,'v1.0.0')) throw new Exception('Upgrade failed');
-echo "INSERT INTO checks SELECT COUNT(*) FROM s_configuration WHERE configuration_key='PW_SAH_VERSION' AND configuration_value='1.0.1';\n";
+echo "INSERT INTO checks SELECT COUNT(*) FROM s_configuration WHERE configuration_key='PW_SAH_VERSION' AND configuration_value='1.0.2';\n";
 echo "INSERT INTO checks SELECT COUNT(*) FROM s_pw_sah WHERE item='settings' AND payload='saved-config';\n";
 echo "INSERT INTO checks SELECT hits FROM s_pw_sah WHERE item='check202612';\n";
 $m=new ReflectionMethod($i,'executeUninstall');
-$m->setAccessible(true);
+if (PHP_VERSION_ID < 80100) $m->setAccessible(true);
 if (!$m->invoke($i)) throw new Exception('Uninstall failed');
 foreach (['pages','s_configuration'] as $t) echo "INSERT INTO checks SELECT COUNT(*)+1 FROM $t;\n";
 echo "INSERT INTO checks SELECT COUNT(*)+1 FROM information_schema.tables WHERE table_schema='sah_test' AND table_name='s_pw_sah';\n";

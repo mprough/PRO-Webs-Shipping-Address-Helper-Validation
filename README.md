@@ -1,19 +1,19 @@
 # PRO-Webs Shipping Address Helper & Validation
 
-Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.1. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
+Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.2. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
 
 Check the delivery address before shipping a physical order. Google Address Validation can accept the address, suggest a correction, flag a missing unit or ask the shopper to edit. The shopper can compare the two addresses. A selected correction applies to the order only. The customer's billing and saved addresses stay unchanged. Shipping quotes are refreshed and the shipping tax zone is updated when applicable. Validation cannot guarantee delivery.
 
-## Upgrade from 1.0.0
+## Upgrade from 1.0.0 or 1.0.1
 
-Back up the store and database. Upload the **files/zc_plugins** contents to the store's **zc_plugins** directory. Keep v1.0.0 in place during the upgrade. In Admin > Modules > Plugin Manager select the plugin and upgrade to v1.0.1. Do not uninstall first. Uninstalling removes the key, settings, counters and checkout history. Refresh admin and verify the displayed version and saved-key label.
+Back up the store and database. Upload the **files/zc_plugins** contents to the store's **zc_plugins** directory. Keep the current version in place during the upgrade. In Admin > Modules > Plugin Manager select the plugin and upgrade to v1.0.2. Do not uninstall first. Uninstalling removes the key, settings, counters and checkout history. Refresh admin and verify the displayed version and saved-key label.
 
 Both Create Account switches start off. Enable them separately under Admin > Tools > Shipping Address Helper & Validation > Create Account. Existing checkout selections stay in place. The manual order check is available with a configured key.
 
 ## Install on staging
 
 1. Back up the store and database. Use Zen Cart 2.1.x or 2.2.x with a PHP version supported by that release, PHP cURL, HTTPS and outbound access to Google APIs.
-2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.1 directory intact. If installing from the source repository, use the v1.0.1 folder only. No core, template or OPC edits are needed.
+2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.2 directory intact. If installing from the source repository, use the v1.0.2 folder only. No core, template or OPC edits are needed.
 3. In Admin > Modules > Plugin Manager, install and enable PRO-Webs Shipping Address Helper & Validation. Refresh admin. Grant Tools access only to trusted profiles.
 4. Open Admin > Tools > Shipping Address Helper & Validation. Checkout and registration features start off.
 5. Leave the features off while setting up the key. If you want address suggestions as well as validation, **you must enable both switches** in the shipping rules after the connection test.
@@ -127,7 +127,7 @@ To repeat the OPC guest test, use a physical item and leave the option to use bi
 
 Also test original overrides, state changes, virtual carts and excluded countries. Verify shipping, tax, billing, order emails and shipping labels. To test fallback on staging, set the validation limit to zero, change the shipping address, then restore the limit. Integrations reading the saved address book can see the original. Test express payment flows and registered and guest One Page Checkout separately.
 
-The live checkout results above cover version 1.0.0 with its patches. The new registration and admin checks in 1.0.1 have been tested with simulated Google responses and still need live store verification. Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Zen Cart 2.2.0 was not independently verified. The OPC integration was developed against 2.7.0. The exact OPC version on the live test store was not recorded.
+The live checkout results above cover version 1.0.0 with its patches. The new registration and admin checks in 1.0.1 have been tested with simulated Google responses and still need live store verification. Development checks used PHP 8.3, Zen Cart 2.1.0, 2.2.1 and 2.2.2 notifier and installer classes, simulated Google responses and MariaDB 10.11 offline SQL checks. Only the alpha build was available for the 2.2.0 tests in version 1.0.2. The OPC integration was developed against 2.7.0. The exact OPC version on the live test store was not recorded.
 
 ## Troubleshooting
 
@@ -142,6 +142,10 @@ The installer adds PW_SAH_VERSION, the toolsPwSah menu entry and a prefixed pw_s
 
 ## Support and change history
 
+For free support and bug reports, use the [Zen Cart support thread for Shipping Address Helper & Validation, #207584](https://www.zen-cart.com/showthread.php?207584).
+
+Version 1.0.2 applies the selected shipping address and tax zone during AJAX payment confirmation. It supports long Google place IDs, rejects malformed form values and makes Save settings the default action when pressing Enter. The manifest now includes Zen Cart 2.1.1 and plugin ID 3094.
+
 Version 1.0.1 adds independent Create Account autocomplete and validation options and a manual shipping address check in Orders. It includes all three 1.0.0 patches.
 
-Version 1.0.0 introduces shipping checks, customer selection, optional autocomplete, usage controls and order status. Distributed under GPL-2.0 without warranty. Installation, configuration and customization are separate services. [Report bugs or security issues privately](https://prowebsinc.zohodesk.com/portal/en/newticket). Include Zen Cart, PHP, template and checkout versions. Remove keys and customer data from reports.
+Version 1.0.0 introduces shipping checks, customer selection, optional autocomplete, usage controls and order status. Distributed under GPL-2.0 without warranty. Installation, configuration and customization are separate services. [Report security issues privately](https://prowebsinc.zohodesk.com/portal/en/newticket). Include Zen Cart, PHP, template and checkout versions. Remove keys and customer data from reports.
