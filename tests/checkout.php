@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli' || extension_loaded('curl')) exit("Use CLI with -n and no
 error_reporting(E_ALL);
 set_error_handler(static function ($level,$message) { throw new Exception($message); });
 function check($value, $label) { if (!$value) throw new Exception($label); }
-const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.2', STORE_PRODUCT_TAX_BASIS='Shipping',
+const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.3', STORE_PRODUCT_TAX_BASIS='Shipping',
     TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
 const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
     CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
@@ -23,7 +23,7 @@ class FakeDb {
     public int $affected = 1;
     public function Execute($sql) {
         $this->sql[]=$sql;
-        return (object)['fields'=>['payload'=>json_encode($this->cfg),'zone_id'=>15,'zone_name'=>'Georgia','zone_code'=>'GA'],'EOF'=>false];
+        return (object)['fields'=>['iso'=>'US','payload'=>json_encode($this->cfg),'zone_id'=>15,'zone_name'=>'Georgia','zone_code'=>'GA'],'EOF'=>false];
     }
     public function affectedRows(){return $this->affected;}
 }
@@ -32,7 +32,7 @@ $dir=$argv[1].'/includes/classes/';
 foreach (['traits/Singleton','EventDto','traits/ObserverManager','traits/NotifierManager','class.base'] as $file) {
     require $dir.$file.'.php';
 }
-$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.2';
+$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.3';
 require $root.'/catalog/includes/classes/observers/auto.pw_sah.php';
 class TestOrder extends base {
     public $content_type='physical', $delivery, $billing;
@@ -117,3 +117,50 @@ check(str_contains(end($db->sql),'order47') && !isset($_SESSION['pw_sah']),'orde
 $db->affected=0;
 check((new PwSah())->check(['regionCode'=>'US'])===[] && $calls===2,'quota');
 echo "PASS checkout\n";
+
+// Run the account observers with Zen Cart's actual notification dispatcher.
+const ENTRY_PASSWORD_MIN_LENGTH=8, TABLE_COUNTRIES='countries';
+$db->cfg['account_validation']=1;
+$db->affected=1;
+$current_page_base='create_account';
+$accountObserver=new zcObserverPwSah();
+$messageStack=new class {
+    public $errors=[];
+    public function add($page,$text) { $this->errors[]=$text; }
+};
+foreach (['password','confirmation','suburb','zone_country_id','city','street_address','postcode'] as $field) {
+    $_POST=['action'=>'process',$field=>['invalid']];
+    $o->notify('NOTIFY_HEADER_START_CREATE_ACCOUNT');
+    check(!isset($_POST['action']) && !isset($_POST[$field]), 'registration '.$field);
+}
+check(count($messageStack->errors)===7 && $calls===2,'reject before lookup');
+$_POST=[];
+$country=223;
+$state=$zone_name='Florida';
+$zone_id=18;
+$suburb='';
+$city='Miami';
+$postcode='33101';
+$password=$confirmation='SampleOnly1!';
+$result=['verdict'=>['possibleNextAction'=>'ACCEPT']];
+$code=200;
+$initial=$calls;
+for ($n=0;$n<11;$n++) {
+    $street_address=($n+1).' Test St';
+    $error=false;
+    $o->notify('NOTIFY_CREATE_ACCOUNT_VALIDATION_CHECK',[],$error);
+    check($error===($n===10),'registration limit '.$n);
+}
+check($calls===$initial+10,'lookup budget');
+$_SESSION['pw_sah_attempts']=array_fill(0,10,time()-61);
+$error=false;
+$o->notify('NOTIFY_CREATE_ACCOUNT_VALIDATION_CHECK',[],$error);
+$o->notify('NOTIFY_CREATE_ACCOUNT_VALIDATION_CHECK',[],$error);
+check(!$error && $calls===$initial+11,'expired limit and cache');
+require $root.'/admin/includes/classes/observers/auto.pw_sah_status.php';
+$adminObserver=new zcObserverPwSahStatus();
+$id=47;
+$o->notify('NOTIFIER_ADMIN_ZEN_REMOVE_ORDER',[],$id);
+check(end($db->sql)==="DELETE FROM t_pw_sah WHERE item='order47'",'order cleanup');
+check((require $root.'/manifest.php')['pluginId']===3094,'numeric plugin ID');
+echo "PASS registration, limits, cleanup and manifest\n";
