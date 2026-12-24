@@ -1,4 +1,4 @@
-name: Tag Shipping Address Helper versions through v1.0.4
+name: Tag Shipping Address Helper v1.0.3 and v1.0.4
 on:
   push:
     branches: [release/v1.0.4]
@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   tag:
-    if: github.repository == 'mprough/PRO-Webs-Shipping-Address-Helper-Validation' && github.event.created
+    if: github.repository == 'mprough/PRO-Webs-Shipping-Address-Helper-Validation' && github.event.before == 'bccbc6a42976abdd80b8c01e88d827f840603e5f'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,11 +16,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "9476e928aadbda2f3ebac153a4d0e0344f82bc3e"
+          test "$(git rev-parse HEAD^^)" = "9476e928aadbda2f3ebac153a4d0e0344f82bc3e"
           echo '1b2e1cfc6c622b812c2bf3e517a89db144c81d6fe4a32ed291275b4dff5110fa  dist/PRO-Webs-Shipping-Address-Helper-Validation-v1.0.4.zip' | sha256sum -c -
           git push --atomic origin \
-            6deafe1e058caff1eb717b87edf294a7ae991c37:refs/tags/v1.0.0 \
-            db8b0b01d57f441d39adeed15e374dca9069d97f:refs/tags/v1.0.1 \
-            480b969d0a83a9eb583264d875991112b3e6b369:refs/tags/v1.0.2 \
             9476e928aadbda2f3ebac153a4d0e0344f82bc3e:refs/tags/v1.0.3 \
             "$GITHUB_SHA:refs/tags/v1.0.4"

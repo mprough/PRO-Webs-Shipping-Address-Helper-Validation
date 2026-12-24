@@ -8,12 +8,14 @@ const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.4', STORE_PRODUCT
     TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
 const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
     CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
-function curl_errno($ch) { return 0; }
-function curl_init($url) { return $url; }
-function curl_setopt_array($ch,$opts) {}
-function curl_setopt($ch,$option,$body) { $GLOBALS['body']=json_decode($body,true); }
-function curl_exec($ch) { $GLOBALS['calls']++; return json_encode($GLOBALS['mockResponse'] ?? ['result'=>$GLOBALS['result']]); }
-function curl_getinfo($ch,$opt) { return $GLOBALS['code']; }
+if (!extension_loaded('curl')) {
+    function curl_errno($ch) { return 0; }
+    function curl_init($url) { return $url; }
+    function curl_setopt_array($ch,$opts) {}
+    function curl_setopt($ch,$option,$body) { $GLOBALS['body']=json_decode($body,true); }
+    function curl_exec($ch) { $GLOBALS['calls']++; return json_encode($GLOBALS['mockResponse'] ?? ['result'=>$GLOBALS['result']]); }
+    function curl_getinfo($ch,$opt) { return $GLOBALS['code']; }
+}
 function zen_db_input($s) { return addslashes($s); }
 function zen_redirect($url) { throw new RuntimeException($url); }
 function zen_href_link($url,...$args) { return $url; }
