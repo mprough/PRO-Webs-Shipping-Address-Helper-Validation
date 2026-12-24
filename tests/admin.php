@@ -1,4 +1,5 @@
 <?php
+define("SAH_ONLY_CHECKOUT", true);
 require __DIR__.'/checkout.php';
 const FILENAME_ORDERS='orders';
 function zen_draw_form($name,$page,$params,...$args) {

@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli' || extension_loaded('curl')) exit("Use CLI with -n and no
 error_reporting(E_ALL);
 set_error_handler(static function ($level,$message) { throw new Exception($message); });
 function check($value, $label) { if (!$value) throw new Exception($label); }
-const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.3', STORE_PRODUCT_TAX_BASIS='Shipping',
+const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.4', STORE_PRODUCT_TAX_BASIS='Shipping',
     TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
 const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
     CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
@@ -32,7 +32,7 @@ $dir=$argv[1].'/includes/classes/';
 foreach (['traits/Singleton','EventDto','traits/ObserverManager','traits/NotifierManager','class.base'] as $file) {
     require $dir.$file.'.php';
 }
-$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.3';
+$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.4';
 require $root.'/catalog/includes/classes/observers/auto.pw_sah.php';
 class TestOrder extends base {
     public $content_type='physical', $delivery, $billing;
@@ -112,12 +112,32 @@ $obs=new zcObserverPwSah();
 $o->delivery=$original;
 $run();
 check($o->delivery['city']==='Atlanta' && $calls===2,'order creation');
+check(PwSah::decide(['address'=>['missingComponentTypes'=>'bad']],true)==='fix','unexpected component format');
+foreach (['APO'=>'AE','FPO'=>'AP','DPO'=>'AA','Montréal'=>'QC'] as $city=>$state) {
+    $postal=PwSah::postal(['street_address'=>'Unit 12','suburb'=>'Box 42','city'=>$city,'state_code'=>$state,
+        'postcode'=>'09012','country'=>['iso_code_2'=>$state==='QC'?'ca':'us']]);
+    check($postal['locality']===$city && $postal['administrativeArea']===$state && $postal['addressLines'][1]==='Box 42','postal preservation');
+}
+$order=$o;
+$messageStack=new class {
+    public $page;
+    public function add_session($page,$text,$kind) { $this->page=$page; }
+};
+$_SESSION['paypal_ec_token']='test';
+$_SESSION['paypal_ec_payer_info']=['ship_street_1'=>'Uncorrected'];
+try {
+    $o->notify('NOTIFY_PAYPALWPP_BEFORE_DOEXPRESSCHECKOUT');
+    throw new Exception('Express should stop');
+} catch (RuntimeException $e) {
+    check($e->getMessage()==='shopping_cart' && $messageStack->page==='shopping_cart' && !isset($_SESSION['paypal_ec_token']),'Express retry');
+}
 $o->notify('NOTIFY_ORDER_DURING_CREATE_ADDED_ORDER_HEADER',['orders_id'=>47]);
 check(str_contains(end($db->sql),'order47') && !isset($_SESSION['pw_sah']),'order status and cleanup');
 $db->affected=0;
 check((new PwSah())->check(['regionCode'=>'US'])===[] && $calls===2,'quota');
 echo "PASS checkout\n";
 
+if (defined('SAH_ONLY_CHECKOUT')) { return; }
 // Run the account observers with Zen Cart's actual notification dispatcher.
 const ENTRY_PASSWORD_MIN_LENGTH=8, TABLE_COUNTRIES='countries';
 $db->cfg['account_validation']=1;

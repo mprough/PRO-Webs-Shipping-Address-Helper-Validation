@@ -1,11 +1,12 @@
 <?php
+define("SAH_ONLY_CHECKOUT", true);
 // Reuse the offline harness and the target release's real event dispatcher.
 $lookupMode=$argv[2] ?? null; unset($argv[2]);
 ob_start();
 require __DIR__ . '/checkout.php';
 ob_end_clean();
-const TABLE_COUNTRIES='countries', ACCOUNT_SUBURB='true', ACCOUNT_STATE='true',
-    ENTRY_PASSWORD_MIN_LENGTH=7, ENTRY_STREET_ADDRESS_MIN_LENGTH=5, ENTRY_CITY_MIN_LENGTH=2, ENTRY_POSTCODE_MIN_LENGTH=4;
+const TABLE_COUNTRIES='countries', ENTRY_PASSWORD_MIN_LENGTH=8, ACCOUNT_SUBURB='true', ACCOUNT_STATE='true',
+    ENTRY_STREET_ADDRESS_MIN_LENGTH=5, ENTRY_CITY_MIN_LENGTH=2, ENTRY_POSTCODE_MIN_LENGTH=4;
 class AccountDb extends FakeDb {
     public function Execute($sql) {
         $row=parent::Execute($sql);
@@ -14,6 +15,7 @@ class AccountDb extends FakeDb {
     }
 }
 $db=new AccountDb();
+$o=new TestOrder();
 $db->cfg['enabled']=0;
 $current_page_base='create_account';
 $_SESSION=['securityToken'=>'xyz'];

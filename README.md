@@ -1,27 +1,35 @@
 # PRO-Webs Shipping Address Helper & Validation
 
-Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.3. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
+Free Zen Cart plugin by Melanie Prough, [PRO-Webs, Inc.](https://pro-webs.net/). Version 1.0.4. [Source](https://github.com/mprough/PRO-Webs-Shipping-Address-Helper-Validation) | [Helpdesk](https://pro-webs.net/zen-cart-support-helpdesk.php)
 
 Check the delivery address before shipping a physical order. Google Address Validation can accept the address, suggest a correction, flag a missing unit or ask the shopper to edit. The shopper can compare the two addresses. A selected correction applies to the order only. The customer's billing and saved addresses stay unchanged. Shipping quotes are refreshed and the shipping tax zone is updated when applicable. Validation cannot guarantee delivery.
 
-## Release 1.0.3
+## Release 1.0.4
 
 Use the original [Zen Cart Plugins Library listing 3094](https://www.zen-cart.com/plugins/shipping-address-helper-validation-pro-webs) for updates. Upgrading repairs the stored listing ID and retains the server key, settings and usage counts.
 
-Create Account rejects malformed form values when registration validation is enabled. A session can request up to ten new registration checks in a rolling minute. Confirming a cached suggestion does not spend another request. The limit applies to registration only. Keep the store limits and Google Cloud quotas in place.
+Supported Zen Cart versions are 2.1.0, 2.1.1, 2.2.1, 2.2.2 and 2.2.3. Local tests covered PHP 8.0 through 8.6 across these builds. Use a PHP version supported by your Zen Cart release. The 2.2.0 test build was alpha and is excluded from the manifest.
 
-For translated wording, copy `languages/english.php` in the plugin version folder to `languages/<language-directory>.php`, using the store's language directory name. Translate the values as plain text. Omitted keys fall back to English. For the Tools entry, define `BOX_TOOLS_PW_SAH` in an admin language file under `extra_definitions`. For a custom shipping review screen, copy `review.php` to `includes/templates/YOUR_TEMPLATE/templates/tpl_pw_sah_review.php` and keep the form fields, escaping and both tokens intact. Back up customizations before upgrades.
+One Page Checkout now keeps the recipient and company visible with a corrected shipping address. If a correction conflicts with the address returned by legacy PayPal Express (paypalwpp), checkout returns to the cart before payment. Match the address in PayPal or select another payment method. This check does not change any payment module or saved address.
+
+Create Account retains the rolling session limit of ten new validations per minute. With a valid client IP and server key, registration also allows ten validations and 35 combined Places searches and details requests per IP per clock minute across sessions. The plugin stores a keyed digest for each bucket and removes expired buckets during later checks. Customers sharing an IP share these limits. Behind a proxy, configure the server to supply the real client IP in REMOTE_ADDR. Keep monthly limits and Google quotas in place. Confirming a cached suggestion costs no extra request.
+
+### Upgrade-safe translations
+
+Create the folder `zc_plugins/ShippingAddressHelper/languages/` beside the version folders. Copy `v1.0.4/languages/english.php` there as, for example, `french.php`. Match the Zen Cart language directory name. Translate the values as plain text and leave the keys intact. This one file covers the storefront, Tools menu, admin messages and order status. A pre-existing BOX_TOOLS_PW_SAH definition still takes precedence.
+
+If upgrading, copy the previous translated PHP array there once before removing the old version. Merge any existing customizations first. Shared entries override version-specific translations. Missing entries fall back to the packaged wording. Review new keys after each upgrade. Keep the shared folder when removing obsolete version folders.
 
 ## Upgrade from 1.0.0, 1.0.1 or 1.0.2
 
-Back up the store and database. Upload the **files/zc_plugins** contents to the store's **zc_plugins** directory. Keep the current version in place during the upgrade. In Admin > Modules > Plugin Manager select the plugin and upgrade to v1.0.3. Do not uninstall first. Uninstalling removes the key, settings, counters and checkout history. Refresh admin and verify the displayed version and saved-key label.
+Back up the store and database. Upload the **files/zc_plugins** contents to the store's **zc_plugins** directory. Keep the current version in place during the upgrade. In Admin > Modules > Plugin Manager select the plugin and upgrade to v1.0.4. Do not uninstall first. Uninstalling removes the key, settings, counters and checkout history. Refresh admin and verify the displayed version and saved-key label.
 
 Both Create Account switches start off. Enable them separately under Admin > Tools > Shipping Address Helper & Validation > Create Account. Existing checkout selections stay in place. The manual order check is available with a configured key.
 
 ## Install on staging
 
 1. Back up the store and database. Use Zen Cart 2.1.x or 2.2.x with a PHP version supported by that release, PHP cURL, HTTPS and outbound access to Google APIs.
-2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.3 directory intact. If installing from the source repository, use the v1.0.3 folder only. No core, template or OPC edits are needed.
+2. Copy the **zc_plugins** folder inside **files** to the store root, beside includes. Keep the ShippingAddressHelper/v1.0.4 directory intact. If installing from the source repository, use the v1.0.4 folder only. No core, template or OPC edits are needed.
 3. In Admin > Modules > Plugin Manager, install and enable PRO-Webs Shipping Address Helper & Validation. Refresh admin. Grant Tools access only to trusted profiles.
 4. Open Admin > Tools > Shipping Address Helper & Validation. Checkout and registration features start off.
 5. Leave the features off while setting up the key. If you want address suggestions as well as validation, **you must enable both switches** in the shipping rules after the connection test.
@@ -150,7 +158,9 @@ The installer adds PW_SAH_VERSION, the toolsPwSah menu entry and a prefixed pw_s
 
 ## Support and change history
 
-For free support and bug reports, use the [Zen Cart support thread for Shipping Address Helper & Validation, #207584](https://www.zen-cart.com/showthread.php?207584).
+For free support and bug reports, use the [Zen Cart support thread for Shipping Address Helper & Validation, #207584](https://www.zen-cart.com/threads/207584).
+
+Version 1.0.4 preserves recipient details, expands translations, limits registration across sessions, checks legacy Express address differences and updates the support link.
 
 Version 1.0.3 fixes malformed registration input, limits repeated checks and displays corrected delivery details in One Page Checkout even when the shipping section is collapsed. The Tools menu respects translations. Deleting an order clears its check record. Uninstall removes the plugin's page permissions.
 
