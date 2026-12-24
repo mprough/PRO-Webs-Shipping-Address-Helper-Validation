@@ -29,7 +29,7 @@ function zen_register_admin_page($key,$label,$file,$params,$menu,$vis,$order){
 }
 $dir=$argv[1].'/includes/classes/PluginSupport/';
 foreach (['ScriptedInstallHelpers','PluginErrorContainer','ScriptedInstaller'] as $name) require $dir.$name.'.php';
-require dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.4/Installer/ScriptedInstaller.php';
+require dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.5/Installer/ScriptedInstaller.php';
 $i=new ScriptedInstaller(new queryFactory(),new Zencart\PluginSupport\PluginErrorContainer());
 echo "USE sah_test;\n";
 echo "CREATE TEMPORARY TABLE pages(page_key varchar(64) PRIMARY KEY, label text, file text, menu text);\n";
@@ -51,7 +51,7 @@ echo "UPDATE s_pw_sah SET payload='saved-config' WHERE item='settings';\n";
 $upgrade=new ReflectionMethod($i,'executeUpgrade');
 if (PHP_VERSION_ID < 80100) $upgrade->setAccessible(true);
 if (!$upgrade->invoke($i,'v1.0.0')) throw new Exception('Upgrade failed');
-echo "INSERT INTO checks SELECT COUNT(*) FROM s_configuration WHERE configuration_key='PW_SAH_VERSION' AND configuration_value='1.0.4';\n";
+echo "INSERT INTO checks SELECT COUNT(*) FROM s_configuration WHERE configuration_key='PW_SAH_VERSION' AND configuration_value='1.0.5';\n";
 echo "INSERT INTO checks SELECT COUNT(*) FROM s_pw_sah WHERE item='settings' AND payload='saved-config';\n";
 echo "INSERT INTO checks SELECT hits FROM s_pw_sah WHERE item='check202612';\n";
 $m=new ReflectionMethod($i,'executeUninstall');

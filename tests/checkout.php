@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli' || extension_loaded('curl')) exit("Use CLI with -n and no
 error_reporting(E_ALL);
 set_error_handler(static function ($level,$message) { throw new Exception($message); });
 function check($value, $label) { if (!$value) throw new Exception($label); }
-const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.4', STORE_PRODUCT_TAX_BASIS='Shipping',
+const IS_ADMIN_FLAG=false, DB_PREFIX='t_', PW_SAH_VERSION='1.0.5', STORE_PRODUCT_TAX_BASIS='Shipping',
     TABLE_ZONES='zones', STORE_NAME='Demo', STORE_ZONE=1;
 const CURLOPT_HTTPHEADER=1, CURLOPT_RETURNTRANSFER=2, CURLOPT_CONNECTTIMEOUT=3,
     CURLOPT_TIMEOUT=4, CURLOPT_POSTFIELDS=5, CURLINFO_HTTP_CODE=6;
@@ -34,7 +34,7 @@ $dir=$argv[1].'/includes/classes/';
 foreach (['traits/Singleton','EventDto','traits/ObserverManager','traits/NotifierManager','class.base'] as $file) {
     require $dir.$file.'.php';
 }
-$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.4';
+$root=dirname(__DIR__).'/files/zc_plugins/ShippingAddressHelper/v1.0.5';
 require $root.'/catalog/includes/classes/observers/auto.pw_sah.php';
 class TestOrder extends base {
     public $content_type='physical', $delivery, $billing;
